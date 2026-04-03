@@ -1,0 +1,112 @@
+
+ 
+一、项目基础信息
+ 
+1. 项目类型：Android 原生应用 (Kotlin + Jetpack Compose)
+2. 核心定位：TXT 文本阅读器 + 音频合成 + 实时朗读工具
+3. 语言：中文（支持 UTF-8 编码 TXT 文件）
+4. 兼容：Android 8.0 及以上，支持本地文件上传/读取
+ 
+ 
+ 
+二、必须保留原有功能
+ 
+完整保留原项目文本合成、音频生成、文件处理等全部现有合成相关功能，不删除、不弱化、不修改原有逻辑。
+ 
+ 
+ 
+三、新增核心功能需求
+ 
+1. 文档支持
+ 
+- 支持用户上传/打开本地 TXT 文档
+- 强制编码：UTF-8
+- 自动识别换行、分段、常见目录结构
+ 
+2. 智能目录拆解
+ 
+- 自动识别：第X章、第X节、一、二、三、1.、2.、第一章、第X部分等标准目录格式
+- 自动生成可点击章节列表
+- 支持无标准目录时按大段落自动分章
+  
+4. 章节信息统计
+ 
+- 显示每章真实字数（不含空行、多余空格，纯文本统计）
+- 按标准朗读速度（约 240 字/分钟）估算朗读时长，格式：分:秒
+- 显示总字数、总章节数、预计总朗读时间
+ 
+5. 音频合成（保留+增强）
+ 
+- 支持单章合成音频
+- 支持全文合成音频
+- 音频格式：MP3
+- 可保存到本地，可分享
+ 
+ 
+ 
+四、UI/交互要求
+ 
+- 简洁清爽，书籍阅读类风格
+- 主界面：
+1. 上传 TXT 按钮
+2. 自动生成目录列表（章节名 + 字数 + 时长）
+3. 章节内容阅读区
+4. 底部朗读控制栏
+- 点击目录项 → 切换内容 + 准备朗读
+- 支持字体大小、背景色、夜间模式
+ 
+  
+七、核心关键词
+ 
+TXT阅读器、UTF-8、自动目录、章节朗读、实时TTS、字数统计、朗读时长估算、文本合成音频、Android APK、本地文件、断点朗读
+
+
+
+## 开发环境配置（主人本机）
+
+| 项目 | 值 |
+|------|-----|
+| **OS** | Windows 11 Home China 10.0.22631 |
+| **Java** | OpenJDK 21.0.9 (Temurin-21.0.9+10 LTS) |
+| **Android Studio** | 已安装 |
+| **Android SDK 路径** | `C:\Users\17875\AppData\Local\Android\Sdk` |
+| **SDK Platform** | android-36.1 (API 36, Android 16, ExtensionLevel=20) |
+| **Build Tools** | 36.1.0 |
+| **Gradle** | 8.10.2（本地缓存，wrapper 使用此版本） |
+| **Gradle Wrapper** | 从 maze-runner-mod 项目复制 |
+| **compileSdk** | 36（匹配已安装 SDK） |
+| **targetSdk** | 36 |
+| **minSdk** | 26 |
+
+### 注意事项
+- 网络环境可能无法直接下载 Gradle，需使用本地缓存版本
+- 未安装 sdkmanager 命令行工具，SDK 管理需通过 Android Studio GUI
+- local.properties 已配置 SDK 路径（使用正斜杠）：`sdk.dir=C:/Users/17875/AppData/Local/Android/Sdk`
+- gradle.properties 已添加 `android.suppressUnsupportedCompileSdk=36` 抑制 AGP 兼容性警告
+
+## 打包方法（命令行）
+
+### 前置条件
+- Java 已安装（OpenJDK 21）
+- Android SDK 已安装（`C:\Users\17875\AppData\Local\Android\Sdk`）
+- `local.properties` 已存在于项目根目录，内容为 `sdk.dir=C:/Users/17875/AppData/Local/Android/Sdk`
+
+### 打 Debug 包
+
+在 Git Bash / MSYS2 终端中执行：
+
+```bash
+# 设置环境变量
+export ANDROID_SDK_ROOT="/c/Users/17875/AppData/Local/Android/Sdk"
+export ANDROID_HOME="/c/Users/17875/AppData/Local/Android/Sdk"
+
+# 使用本地缓存的 Gradle 8.10.2 构建（无需联网）
+"/c/Users/17875/.gradle/wrapper/dists/gradle-8.10.2-bin/e0thjr3we83usdufs66z371ne/gradle-8.10.2/bin/gradle" \
+
+```
+
+
+
+
+ 
+ 

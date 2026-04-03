@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microsoft Edge TTS - 文本转音频</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1em;
+            color: #666;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab.active {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8eeff;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+
+        .btn-danger:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .file-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .file-item-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-item-size {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        .progress-container {
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .task-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .task-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .task-info-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .task-info-value {
+            color: #333;
+        }
+
+        .output-list {
+            margin-top: 20px;
+        }
+
+        .output-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .output-item audio {
+            max-width: 300px;
+            margin-left: 15px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-processing {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-completed {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .status-stopped {
+            background: #ffc107;
+            color: #664d03;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .alert-info {
+            background: #cfe2ff;
+            color: #084298;
+            border-left: 4px solid #0d6efd;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #842029;
+            border-left: 4px solid #dc3545;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .footer-text {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Microsoft Edge TTS</h1>
+            <p>文本转音频 - 大文本智能切片(3000字符)、批量并行处理、智能合并</p>
+        </div>
+
+        <!-- 主输入区域 -->
+        <div class="card">
+            <div class="card-title">输入方式</div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('upload')">上传文件</button>
+                <button class="tab" onclick="switchTab('path')">扫描路径</button>
+            </div>
+
+            <!-- 上传文件标签页 -->
+            <div id="upload-tab" class="tab-content active">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>拖拽文件到这里或点击上传</h3>
+                    <p>支持多个 .txt 文件</p>
+                    <input type="file" id="fileInput" multiple accept=".txt" style="display: none;">
+                </div>
+                <div id="uploadFileList" class="file-list"></div>
+            </div>
+
+            <!-- 扫描路径标签页 -->
+            <div id="path-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="pathInput">输入目录路径：</label>
+                    <input type="text" id="pathInput" class="form-control"
+                           placeholder="例如: /storage/emulated/0/Documents">
+                </div>
+                <button class="btn btn-secondary" onclick="scanPath()">
+                    <span id="scanBtnText">扫描目录</span>
+                    <span id="scanBtnLoading" class="loading hidden"></span>
+                </button>
+                <div id="scanFileList" class="file-list"></div>
+            </div>
+        </div>
+
+        <!-- 设置区域 -->
+        <div class="card">
+            <div class="card-title">转换设置</div>
+
+            <div class="settings-grid">
+                <div class="form-group">
+                    <label for="voiceSelect">语音选择：</label>
+                    <select id="voiceSelect" class="form-control">
+                        <option value="zh-CN-XiaoxiaoNeural">晓晓 - 中文女声（默认）</option>
+                        <option value="zh-CN-YunxiNeural">云希 - 中文男声</option>
+                        <option value="zh-CN-XiaoyiNeural">晓伊 - 中文女声</option>
+                        <option value="zh-CN-YunjianNeural">云健 - 中文男声</option>
+                        <option value="zh-CN-XiaochenNeural">晓辰 - 中文女声</option>
+                        <option value="zh-CN-XiaohanNeural">晓涵 - 中文女声</option>
+                        <option value="zh-CN-XiaomengNeural">晓梦 - 中文女声</option>
+                        <option value="zh-CN-XiaomoNeural">晓墨 - 中文女声</option>
+                        <option value="zh-CN-XiaoqiuNeural">晓秋 - 中文女声</option>
+                        <option value="zh-CN-XiaoruiNeural">晓睿 - 中文女声</option>
+                        <option value="zh-CN-XiaoshuangNeural">晓双 - 中文女声（童声）</option>
+                        <option value="zh-CN-XiaoxuanNeural">晓萱 - 中文女声</option>
+                        <option value="zh-CN-XiaoyanNeural">晓颜 - 中文女声</option>
+                        <option value="zh-CN-XiaoyouNeural">晓悠 - 中文女声（童声）</option>
+                        <option value="zh-CN-YunfengNeural">云枫 - 中文男声</option>
+                        <option value="zh-CN-YunhaoNeural">云皓 - 中文男声</option>
+                        <option value="zh-CN-YunyangNeural">云扬 - 中文男声</option>
+                        <option value="zh-CN-YunyeNeural">云野 - 中文男声</option>
+                        <option value="zh-CN-YunzeNeural">云泽 - 中文男声</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="rateInput">语速调整：</label>
+                    <select id="rateInput" class="form-control">
+                        <option value="-50%">0.5x (很慢)</option>
+                        <option value="-25%">0.75x (较慢)</option>
+                        <option value="+0%" selected>1.0x (正常)</option>
+                        <option value="+25%">1.25x (较快)</option>
+                        <option value="+50%">1.5x (很快)</option>
+                        <option value="+100%">2.0x (超快)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="volumeInput">音量调整：</label>
+                    <select id="volumeInput" class="form-control">
+                        <option value="-50%">50% (很轻)</option>
+                        <option value="-25%">75% (较轻)</option>
+                        <option value="+0%" selected>100% (正常)</option>
+                        <option value="+25%">125% (较响)</option>
+                        <option value="+50%">150% (很响)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="threadsInput">单文件线程数：</label>
+                    <input type="number" id="threadsInput" class="form-control"
+                           value="4" min="1" max="200">
+                </div>
+
+                <div class="form-group">
+                    <label for="concurrentFilesInput">并发文件数：</label>
+                    <input type="number" id="concurrentFilesInput" class="form-control"
+                           value="5" min="1" max="20">
+                </div>
+
+                <div class="form-group">
+                    <label for="totalThreadsInput">总线程数上限：</label>
+                    <input type="number" id="totalThreadsInput" class="form-control"
+                           value="1000" min="1" max="1000">
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>说明：</strong><br>
+                • 文本按3000字符切片，切片完成后并行转换<br>
+                • 每次最多并发处理5个文件（可调整）<br>
+                • 总线程数不超过1000（可调整）<br>
+                • 线程数会根据错误自动调整，超过5次错误将暂停3分钟<br>
+                • 输出文件自动按源文件名称命名<br>
+                • 启用 AList 上传后，上传成功会删除本地所有音频文件，只保留txt源文件
+            </div>
+
+            <button class="btn btn-primary" id="convertBtn" onclick="startConvert()">
+                <span id="convertBtnText">开始转换</span>
+                <span id="convertBtnLoading" class="loading hidden"></span>
+            </button>
+            <button class="btn btn-danger hidden" id="stopBtn" onclick="stopConvert()">
+                <span id="stopBtnText">停止转换</span>
+                <span id="stopBtnLoading" class="loading hidden"></span>
+            </button>
+        </div>
+
+        <!-- AList 网盘配置区域 -->
+        <div class="card">
+            <div class="card-title">☁️ AList 网盘设置</div>
+
+            <div class="form-group">
+                <label for="alistHostInput">AList 服务器地址：</label>
+                <input type="text" id="alistHostInput" class="form-control"
+                       placeholder="例如: 127.0.0.1:5244">
+            </div>
+
+            <div class="form-group">
+                <label for="alistUsernameInput">用户名：</label>
+                <input type="text" id="alistUsernameInput" class="form-control"
+                       placeholder="输入 AList 用户名">
+            </div>
+
+            <div class="form-group">
+                <label for="alistPasswordInput">密码：</label>
+                <input type="password" id="alistPasswordInput" class="form-control"
+                       placeholder="输入 AList 密码">
+            </div>
+
+            <div class="form-group">
+                <label for="alistFolderInput">上传目录：</label>
+                <input type="text" id="alistFolderInput" class="form-control"
+                       value="/音频文件" placeholder="/音频文件">
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="alistHttpsCheckbox">
+                    使用 HTTPS 连接
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="uploadToAlistCheckbox">
+                    启用 AList 自动上传（上传成功后删除本地音频，只保留txt）
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="deleteTempCheckbox" checked>
+                    删除临时音频切片文件
+                </label>
+            </div>
+
+            <button class="btn btn-secondary" onclick="testAlistConnection()">
+                <span id="testAlistBtnText">测试连接</span>
+                <span id="testAlistBtnLoading" class="loading hidden"></span>
+            </button>
+            <button class="btn btn-secondary" onclick="saveAlistConfig()">保存配置</button>
+
+            <div id="alistStatusMessage" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- 进度区域 -->
+        <div id="progressCard" class="card hidden">
+            <div class="card-title">转换进度</div>
+
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;">
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="task-info">
+                <div class="task-info-row">
+                    <span class="task-info-label">状态：</span>
+                    <span class="task-info-value" id="taskStatus">-</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">当前文件：</span>
+                    <span class="task-info-value" id="currentFile">-</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">已完成：</span>
+                    <span class="task-info-value" id="completedFiles">0</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">总文件数：</span>
+                    <span class="task-info-value" id="totalFiles">0</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">当前线程数：</span>
+                    <span class="task-info-value" id="currentWorkers">-</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">错误次数：</span>
+                    <span class="task-info-value" id="errorCount">0</span>
+                </div>
+            </div>
+
+            <div id="outputList" class="output-list hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFiles = [];
+        let scannedFiles = [];
+        let currentTaskId = null;
+        let updateInterval = null;
+
+        // 切换标签页
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+            if (tab === 'upload') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('upload-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('path-tab').classList.add('active');
+            }
+        }
+
+        // 上传区域事件
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // 处理文件上传
+        async function handleFiles(files) {
+            const formData = new FormData();
+
+            for (let file of files) {
+                if (file.name.endsWith('.txt')) {
+                    formData.append('files[]', file);
+                }
+            }
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    uploadedFiles = result.files;
+                    displayFileList('uploadFileList', result.files);
+                } else {
+                    alert('上传失败: ' + result.error);
+                }
+            } catch (error) {
+                alert('上传失败: ' + error.message);
+            }
+        }
+
+        // 扫描路径
+        async function scanPath() {
+            const path = document.getElementById('pathInput').value.trim();
+
+            if (!path) {
+                alert('请输入路径');
+                return;
+            }
+
+            const btn = document.getElementById('scanBtnText');
+            const loading = document.getElementById('scanBtnLoading');
+
+            btn.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({directory: path})
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    scannedFiles = result.files;
+                    displayFileList('scanFileList', result.files);
+                } else {
+                    alert('扫描失败: ' + result.error);
+                }
+            } catch (error) {
+                alert('扫描失败: ' + error.message);
+            } finally {
+                btn.classList.remove('hidden');
+                loading.classList.add('hidden');
+            }
+        }
+
+        // 显示文件列表
+        function displayFileList(elementId, files) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            if (files.length === 0) {
+                container.innerHTML = '<p>没有找到文件</p>';
+                return;
+            }
+
+            const showLimit = 50; // 默认显示的文件数量
+            const shouldCollapse = files.length > showLimit; // 是否需要折叠
+
+            container.innerHTML = `<h4>找到 ${files.length} 个文件${shouldCollapse ? '（默认显示前50个）' : ''}：</h4>`;
+
+            // 创建文件列表容器
+            const listContainer = document.createElement('div');
+            listContainer.id = elementId + '_list';
+
+            // 显示文件
+            const displayFiles = shouldCollapse ? files.slice(0, showLimit) : files;
+            displayFiles.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                const fileName = file.replace(/\\/g, '/').split('/').pop();
+                item.innerHTML = `
+                    <span class="file-item-name">${index + 1}. ${fileName}</span>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            container.appendChild(listContainer);
+
+            // 如果需要折叠，添加"显示更多/收起"按钮
+            if (shouldCollapse) {
+                const toggleBtn = document.createElement('button');
+                toggleBtn.className = 'btn btn-secondary';
+                toggleBtn.style.marginTop = '10px';
+                toggleBtn.textContent = `显示全部 ${files.length} 个文件`;
+                toggleBtn.id = elementId + '_toggle';
+
+                let isExpanded = false;
+
+                toggleBtn.onclick = function() {
+                    if (isExpanded) {
+                        // 收起，只显示前50个
+                        listContainer.innerHTML = '';
+                        files.slice(0, showLimit).forEach((file, index) => {
+                            const item = document.createElement('div');
+                            item.className = 'file-item';
+                            const fileName = file.replace(/\\/g, '/').split('/').pop();
+                            item.innerHTML = `
+                                <span class="file-item-name">${index + 1}. ${fileName}</span>
+                            `;
+                            listContainer.appendChild(item);
+                        });
+                        toggleBtn.textContent = `显示全部 ${files.length} 个文件`;
+                        isExpanded = false;
+                    } else {
+                        // 展开，显示所有文件
+                        listContainer.innerHTML = '';
+                        files.forEach((file, index) => {
+                            const item = document.createElement('div');
+                            item.className = 'file-item';
+                            const fileName = file.replace(/\\/g, '/').split('/').pop();
+                            item.innerHTML = `
+                                <span class="file-item-name">${index + 1}. ${fileName}</span>
+                            `;
+                            listContainer.appendChild(item);
+                        });
+                        toggleBtn.textContent = '收起';
+                        isExpanded = true;
+                    }
+                };
+
+                container.appendChild(toggleBtn);
+            }
+        }
+
+        // 开始转换
+        async function startConvert() {
+            const activeTab = document.querySelector('.tab.active').textContent;
+            const files = activeTab === '上传文件' ? uploadedFiles : scannedFiles;
+
+            if (files.length === 0) {
+                alert('请先上传文件或扫描路径');
+                return;
+            }
+
+            const settings = {
+                files: files,
+                type: activeTab === '上传文件' ? 'upload' : 'scan',
+                voice: document.getElementById('voiceSelect').value,
+                rate: document.getElementById('rateInput').value,
+                volume: document.getElementById('volumeInput').value,
+                threads: document.getElementById('threadsInput').value,
+                max_concurrent_files: document.getElementById('concurrentFilesInput').value,
+                max_total_threads: document.getElementById('totalThreadsInput').value,
+                delete_temp: document.getElementById('deleteTempCheckbox').checked,
+                upload_to_uc: document.getElementById('uploadToAlistCheckbox').checked,
+                uc_folder: document.getElementById('alistFolderInput').value
+            };
+
+            const btn = document.getElementById('convertBtn');
+            const btnText = document.getElementById('convertBtnText');
+            const btnLoading = document.getElementById('convertBtnLoading');
+            const stopBtn = document.getElementById('stopBtn');
+
+            btn.disabled = true;
+            btnText.classList.add('hidden');
+            btnLoading.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(settings)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentTaskId = result.task_id;
+                    document.getElementById('progressCard').classList.remove('hidden');
+
+                    // 显示停止按钮，隐藏开始按钮
+                    btn.classList.add('hidden');
+                    stopBtn.classList.remove('hidden');
+
+                    // 开始更新进度
+                    updateInterval = setInterval(updateProgress, 1000);
+                } else {
+                    alert('开始转换失败: ' + result.error);
+                    btn.disabled = false;
+                    btnText.classList.remove('hidden');
+                    btnLoading.classList.add('hidden');
+                }
+            } catch (error) {
+                alert('开始转换失败: ' + error.message);
+                btn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            }
+        }
+
+        // 停止转换
+        async function stopConvert() {
+            if (!currentTaskId) return;
+
+            if (!confirm('确定要停止当前转换任务吗？')) {
+                return;
+            }
+
+            const stopBtn = document.getElementById('stopBtn');
+            const stopBtnText = document.getElementById('stopBtnText');
+            const stopBtnLoading = document.getElementById('stopBtnLoading');
+
+            stopBtn.disabled = true;
+            stopBtnText.classList.add('hidden');
+            stopBtnLoading.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`/api/task/${currentTaskId}/stop`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('已发送停止信号，任务将在当前操作完成后停止');
+                } else {
+                    alert('停止失败: ' + result.error);
+                    stopBtn.disabled = false;
+                    stopBtnText.classList.remove('hidden');
+                    stopBtnLoading.classList.add('hidden');
+                }
+            } catch (error) {
+                alert('停止失败: ' + error.message);
+                stopBtn.disabled = false;
+                stopBtnText.classList.remove('hidden');
+                stopBtnLoading.classList.add('hidden');
+            }
+        }
+
+        // 更新进度
+        async function updateProgress() {
+            if (!currentTaskId) return;
+
+            try {
+                const response = await fetch(`/api/task/${currentTaskId}`);
+                const result = await response.json();
+
+                if (!result.success) return;
+
+                const task = result.task;
+
+                // 更新进度条
+                document.getElementById('progressFill').style.width = task.progress + '%';
+                document.getElementById('progressText').textContent = task.progress + '%';
+
+                // 更新任务信息
+                document.getElementById('taskStatus').innerHTML = getStatusBadge(task.status);
+                document.getElementById('currentFile').textContent = task.current_file || '-';
+                document.getElementById('completedFiles').textContent = task.completed_files;
+                document.getElementById('totalFiles').textContent = task.total_files;
+                document.getElementById('currentWorkers').textContent = task.stats.current_workers || '-';
+                document.getElementById('errorCount').textContent = task.stats.total_errors || 0;
+
+                // 如果任务完成
+                if (task.status === 'completed' || task.status === 'error' || task.status === 'stopped') {
+                    clearInterval(updateInterval);
+
+                    const btn = document.getElementById('convertBtn');
+                    const btnText = document.getElementById('convertBtnText');
+                    const btnLoading = document.getElementById('convertBtnLoading');
+                    const stopBtn = document.getElementById('stopBtn');
+
+                    btn.disabled = false;
+                    btnText.classList.remove('hidden');
+                    btnLoading.classList.add('hidden');
+                    btn.classList.remove('hidden');
+                    stopBtn.classList.add('hidden');
+
+                    if (task.status === 'completed') {
+                        displayOutputFiles(task.output_files);
+                    } else if (task.status === 'stopped') {
+                        alert('转换已停止: ' + task.error_message);
+                    } else {
+                        alert('转换失败: ' + task.error_message);
+                    }
+                }
+            } catch (error) {
+                console.error('更新进度失败:', error);
+            }
+        }
+
+        // 获取状态徽章
+        function getStatusBadge(status) {
+            const badges = {
+                'pending': '<span class="status-badge status-pending">等待中</span>',
+                'processing': '<span class="status-badge status-processing">处理中</span>',
+                'completed': '<span class="status-badge status-completed">已完成</span>',
+                'error': '<span class="status-badge status-error">错误</span>',
+                'stopped': '<span class="status-badge status-stopped">已停止</span>'
+            };
+            return badges[status] || status;
+        }
+
+        // 显示输出文件
+        function displayOutputFiles(files) {
+            const container = document.getElementById('outputList');
+            container.classList.remove('hidden');
+            container.innerHTML = '<h4>生成的音频文件：</h4>';
+
+            files.forEach((file, index) => {
+                // file 现在是相对于 outputs 的路径，如 "书名/书名_part_0001.mp3"
+                const fileName = file.replace(/\\/g, '/').split('/').pop();
+                const encodedPath = encodeURIComponent(file).replace(/%2F/g, '/');
+                const item = document.createElement('div');
+                item.className = 'output-item';
+                item.innerHTML = `
+                    <span>${index + 1}. ${fileName}</span>
+                    <div>
+                        <audio controls src="/outputs/${encodedPath}"></audio>
+                        <a href="/api/download/${encodedPath}" class="btn btn-secondary" download>下载</a>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // 测试 AList 连接
+        async function testAlistConnection() {
+            const host = document.getElementById('alistHostInput').value.trim();
+            const username = document.getElementById('alistUsernameInput').value.trim();
+            const password = document.getElementById('alistPasswordInput').value.trim();
+            const useHttps = document.getElementById('alistHttpsCheckbox').checked;
+
+            if (!host || !username || !password) {
+                alert('请先输入完整的 AList 配置');
+                return;
+            }
+
+            const btn = document.getElementById('testAlistBtnText');
+            const loading = document.getElementById('testAlistBtnLoading');
+            const statusMessage = document.getElementById('alistStatusMessage');
+
+            btn.classList.add('hidden');
+            loading.classList.remove('hidden');
+            statusMessage.textContent = '';
+
+            try {
+                const response = await fetch('/api/alist/test', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        host: host,
+                        username: username,
+                        password: password,
+                        use_https: useHttps
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    statusMessage.innerHTML = '<div style="background: #d1e7dd; color: #0f5132; padding: 10px; border-radius: 6px; margin-top: 10px;">✓ AList 连接成功！</div>';
+                } else {
+                    statusMessage.innerHTML = `<div style="background: #f8d7da; color: #842029; padding: 10px; border-radius: 6px; margin-top: 10px;">✗ ${result.message || result.error}</div>`;
+                }
+            } catch (error) {
+                statusMessage.innerHTML = `<div style="background: #f8d7da; color: #842029; padding: 10px; border-radius: 6px; margin-top: 10px;">✗ 连接失败: ${error.message}</div>`;
+            } finally {
+                btn.classList.remove('hidden');
+                loading.classList.add('hidden');
+            }
+        }
+
+        // 保存 AList 配置
+        async function saveAlistConfig() {
+            const host = document.getElementById('alistHostInput').value.trim();
+            const username = document.getElementById('alistUsernameInput').value.trim();
+            const password = document.getElementById('alistPasswordInput').value.trim();
+            const useHttps = document.getElementById('alistHttpsCheckbox').checked;
+            const folder = document.getElementById('alistFolderInput').value.trim();
+            const statusMessage = document.getElementById('alistStatusMessage');
+
+            if (!host || !username || !password) {
+                alert('请先输入完整的 AList 配置');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/alist/config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        host: host,
+                        username: username,
+                        password: password,
+                        use_https: useHttps,
+                        folder: folder
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    statusMessage.innerHTML = '<div style="background: #d1e7dd; color: #0f5132; padding: 10px; border-radius: 6px; margin-top: 10px;">✓ AList 配置已保存！</div>';
+                } else {
+                    statusMessage.innerHTML = `<div style="background: #f8d7da; color: #842029; padding: 10px; border-radius: 6px; margin-top: 10px;">✗ ${result.error}</div>`;
+                }
+            } catch (error) {
+                statusMessage.innerHTML = `<div style="background: #f8d7da; color: #842029; padding: 10px; border-radius: 6px; margin-top: 10px;">✗ 保存失败: ${error.message}</div>`;
+            }
+        }
+
+        // 加载 AList 配置
+        async function loadAlistConfig() {
+            try {
+                const response = await fetch('/api/alist/config');
+                const result = await response.json();
+
+                if (result.success && result.config) {
+                    if (result.config.host) {
+                        document.getElementById('alistHostInput').value = result.config.host;
+                    }
+                    if (result.config.username) {
+                        document.getElementById('alistUsernameInput').value = result.config.username;
+                    }
+                    if (result.config.password && result.config.password !== '') {
+                        document.getElementById('alistPasswordInput').placeholder = '已配置密码: ' + result.config.password;
+                    }
+                    if (result.config.use_https) {
+                        document.getElementById('alistHttpsCheckbox').checked = true;
+                    }
+                    if (result.config.folder) {
+                        document.getElementById('alistFolderInput').value = result.config.folder;
+                    }
+                }
+            } catch (error) {
+                console.error('加载 AList 配置失败:', error);
+            }
+        }
+
+        // 页面加载时获取 AList 配置
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAlistConfig();
+        });
+    </script>
+</body>
+</html>

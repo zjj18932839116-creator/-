@@ -1,0 +1,13 @@
+edge-tts>=6.1.0
+flask>=3.0.0
+pydub>=0.25.1
+werkzeug>=3.0.0
+requests>=2.31.0
+psutil>=5.9.0
+webdavclient3>=3.14.6
+aiohttp>=3.9.0
+aiohttp-socks>=0.8.0  # SOCKS5代理支持
+openpyxl>=3.1.0  # Excel统计表格
+# 可选依赖（音频时长读取，二选一即可，缺失时回退到 pydub）
+# mutagen>=1.47.0
+# tinytag>=1.9.0
